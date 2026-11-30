@@ -1,11 +1,5 @@
 # ENGINEERING REVIEW — MEDPASS
 
-**Estudiante:** Andres Martinez Chura  
-**Proyecto:** MedPass — Sistema de Reservas Médicas  
-**Fecha:** 30/11/2026  
-**Modalidad:** Grupal  
-**Responsabilidad individual:** Desarrollo de interfaces gráficas y colaboración en pruebas y documentación.
-
 ## 1. MISIÓN 01 — Technical Assessment
 
 MedPass es un sistema de gestión de reservas médicas desarrollado mediante C#, Windows Forms, .NET Framework y SQL Server.
