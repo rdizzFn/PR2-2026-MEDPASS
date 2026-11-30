@@ -13,6 +13,8 @@
 
 ### 2.2. Tablas existentes
 
+La base de datos cuenta con 12 tablas que permiten organizar la información de pacientes, médicos, citas, pagos y otros datos necesarios para el funcionamiento del sistema.
+
 | Tabla | Función |
 |---|---|
 | TB_CITA | Registro de citas médicas. |
@@ -30,27 +32,31 @@
 
 ### 2.3. Matriz CRUD
 
+La siguiente matriz muestra las operaciones identificadas en el código del proyecto y aquellas que todavía necesitan verificarse.
+
 | Tabla | Create | Read | Update | Delete |
 |---|---|---|---|---|
 | TB_CITA | Sí | Sí | Sí | Baja lógica |
-| TB_CONSULTA | NV | NV | NV | NV |
+| TB_CONSULTA | NV | Sí | NV | NV |
 | TB_DERIVACION | Sí | Sí | NV | NV |
 | TB_ESPECIALIDAD | NV | Sí | NV | NV |
-| TB_HISTORIALCLINICO | Sí | Sí | Sí | No recomendado |
+| TB_HISTORIALCLINICO | Sí | Sí | Sí | No aplica |
 | TB_HORARIO_MEDICO | Sí | Sí | NV | Sí |
 | TB_MEDICO | NV | Sí | NV | NV |
 | TB_PACIENTE | Sí | Sí | NV | NV |
-| TB_PAGO | Sí | NV | NV | NV |
+| TB_PAGO | Sí | Sí | Sí | NV |
 | TB_RECEPCIONISTA | NV | NV | NV | NV |
 | TB_TRATAMIENTO | NV | Sí | NV | NV |
 | TB_USUARIO | NV | Sí | NV | NV |
 
 **Leyenda:**
 
-- Sí: operación identificada en el código revisado.
-- NV: operación no verificada durante esta revisión.
-- Baja lógica: modificación del estado sin eliminación física.
-- No recomendado: eliminación que podría comprometer la conservación de información clínica.
+- **Sí:** operación identificada en el código del proyecto.
+- **NV (No verificado):** operación que no se encontró o no se pudo confirmar durante la revisión.
+- **No aplica:** operación que no es necesaria para el funcionamiento previsto del sistema.
+- **Baja lógica:** el registro se conserva, pero se modifica su estado para indicar que fue cancelado.
+
+En el caso de las citas, la eliminación física no se utiliza porque el sistema conserva el registro y cambia su estado a `Cancelada`.
 
 ### 2.4. Registro de citas médicas
 
@@ -65,21 +71,27 @@ El formulario de nuevas citas permite seleccionar:
 
 Antes de registrar la cita, el sistema realiza validaciones para comprobar que los campos estén completos y que el médico tenga disponibilidad.
 
-El registro de la cita y su pago asociado utiliza una transacción SQL.
+El registro de la cita y su pago asociado utiliza una transacción SQL. Primero se registra la cita en `TB_CITA` y después se crea automáticamente un pago pendiente en `TB_PAGO`.
 
-Si ocurre un error durante el proceso, la transacción puede revertirse mediante Rollback.
+Si ocurre un error durante el proceso, la transacción puede revertirse mediante `Rollback`. Si ambas operaciones se realizan correctamente, los cambios se confirman mediante `Commit`.
 
 ### 2.5. Consulta y modificación de citas
 
-El sistema permite recuperar las citas almacenadas mediante consultas SELECT y mostrar los resultados en controles DataGridView.
+El sistema permite recuperar las citas almacenadas mediante consultas `SELECT` y mostrar los resultados en controles `DataGridView`.
 
-También permite modificar su estado mediante consultas UPDATE.
+También permite modificar su información y estado mediante consultas `UPDATE`.
 
-Entre los estados gestionados se encuentran las citas canceladas y atendidas.
+Entre las operaciones identificadas se encuentran:
 
-La cancelación conserva el registro de la cita para mantener su trazabilidad.
+- Cancelación de citas.
+- Reprogramación de citas.
+- Marcado de citas como atendidas.
+
+La cancelación conserva el registro de la cita para mantener su trazabilidad y evitar la pérdida de información.
 
 ### 2.6. Pruebas de funcionamiento
+
+Durante la revisión del código se identificaron las siguientes funcionalidades. Su funcionamiento completo todavía debe comprobarse mediante pruebas finales.
 
 | Prueba | Estado |
 |---|---|
@@ -88,7 +100,7 @@ La cancelación conserva el registro de la cita para mantener su trazabilidad.
 | Registro de citas | Implementado; pendiente de prueba final |
 | Validación de horarios | Implementado; pendiente de prueba final |
 | Cancelación de citas | Implementado; pendiente de prueba final |
-| Registro de pagos | Implementado; pendiente de prueba final |
+| Registro y actualización de pagos | Implementado; pendiente de prueba final |
 | Gestión del historial clínico | Implementado; pendiente de prueba final |
 
 ### 2.7. Mejoras pendientes
@@ -131,7 +143,7 @@ Los componentes principales que se necesitan son:
 | Motor de base de datos | SQL Server 2022 Express, propuesto para pruebas |
 | Administración | SQL Server Management Studio (SSMS) |
 | Plataforma de desarrollo | C# y Windows Forms |
-| Plataforma del cliente | .NET Framework, según la versión configurada en el proyecto |
+| Plataforma del cliente | .NET Framework, versión pendiente de confirmar |
 | Comunicación | TCP/IP |
 
 El script de creación de `BD_ReservasMedicas` utiliza un nivel de compatibilidad 160, correspondiente a SQL Server 2022.
@@ -197,6 +209,8 @@ Para permitir la comunicación entre los equipos clientes y el servidor se deber
 No se deberá exponer directamente SQL Server a Internet.
 
 Actualmente, la clase `ConexionBD` utiliza una conexión a una instancia local de SQL Server. Para trabajar con el servidor remoto será necesario modificar esa configuración y comprobar que los equipos clientes puedan establecer conexión correctamente.
+
+También se debe centralizar la configuración de conexión, ya que actualmente existen cadenas de conexión en diferentes formularios.
 
 ### 3.6. Justificación de los recursos
 
