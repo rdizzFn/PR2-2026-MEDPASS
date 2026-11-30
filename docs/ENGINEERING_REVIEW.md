@@ -110,9 +110,17 @@ La cancelación conserva el registro de la cita para mantener su trazabilidad.
 
 Se solicita una máquina virtual en Proxmox para alojar la base de datos de MedPass.
 
-El objetivo es permitir que los diferentes usuarios del sistema puedan acceder a una base de datos centralizada desde sus respectivos equipos autorizados.
+El objetivo es contar con una base de datos centralizada que permita a los diferentes usuarios del sistema acceder a la información desde sus respectivos equipos autorizados.
 
-La aplicación Windows Forms continuará ejecutándose en los equipos clientes.
+La aplicación Windows Forms continuará ejecutándose en los equipos clientes, mientras que el servidor se encargará de almacenar y administrar la información.
+
+Los componentes principales que se necesitan son:
+
+- Una máquina virtual para alojar el servidor.
+- Sistema operativo Windows Server.
+- Motor de base de datos SQL Server.
+- Herramientas para administrar y realizar respaldos de la base de datos.
+- Conexión de red para comunicar los equipos clientes con el servidor.
 
 ### 3.2. Sistema operativo y software
 
@@ -121,12 +129,16 @@ La aplicación Windows Forms continuará ejecutándose en los equipos clientes.
 | Virtualización | Proxmox VE |
 | Sistema operativo invitado | Windows Server 2022 |
 | Motor de base de datos | SQL Server 2022 Express, propuesto para pruebas |
-| Administración | SQL Server Management Studio |
+| Administración | SQL Server Management Studio (SSMS) |
 | Plataforma de desarrollo | C# y Windows Forms |
-| Plataforma del cliente | .NET Framework 4.7.2 o compatible |
+| Plataforma del cliente | .NET Framework, según la versión configurada en el proyecto |
 | Comunicación | TCP/IP |
 
-El script SQL presenta referencias compatibles con SQL Server 2022. La versión instalada actualmente deberá verificarse antes de realizar la migración.
+El script de creación de `BD_ReservasMedicas` utiliza un nivel de compatibilidad 160, correspondiente a SQL Server 2022.
+
+SQL Server Express puede utilizarse inicialmente para pruebas académicas. Sin embargo, esta edición tiene un límite de 10 GB por base de datos, por lo que si el sistema crece se deberá evaluar una edición superior.
+
+La versión exacta de .NET utilizada por el proyecto deberá confirmarse en su archivo de configuración antes de preparar el entorno definitivo.
 
 ### 3.3. Recursos solicitados
 
@@ -139,93 +151,92 @@ El script SQL presenta referencias compatibles con SQL Server 2022. La versión 
 | Conexión | Red privada institucional |
 | Dirección IP | Asignada por el administrador |
 
+Los recursos propuestos corresponden a una instalación inicial de carácter académico. Su capacidad deberá revisarse según la cantidad de usuarios y el volumen de información que maneje el sistema.
+
 ### 3.4. Arquitectura de conexión
 
+La arquitectura propuesta permite que los usuarios accedan a MedPass desde sus equipos y que la aplicación consulte la información almacenada en el servidor central.
+
 ```text
-Administrador     Recepcionista       Médico
-      |                 |                |
-      +-----------------+----------------+
-                        |
-                        v
-             MedPass - Windows Forms
-                        |
-                        v
-                Acceso a datos C#
-                        |
-                        v
-                 Red privada TCP/IP
-                        |
-                        v
-               Máquina virtual Proxmox
-                        |
-                        v
-                   SQL Server
-                        |
-                        v
-                BD_ReservasMedicas
+       Administrador    Recepcionista    Médico
+             |                |             |
+             +----------------+-------------+
+                              |
+                              v
+                 MedPass - Windows Forms
+                              |
+                              v
+                     Acceso a datos C#
+                              |
+                              v
+                    Red privada TCP/IP
+                              |
+                              v
+                   Máquina virtual Proxmox
+                              |
+                              v
+                         SQL Server
+                              |
+                              v
+                     BD_ReservasMedicas
 ```
 
 ### 3.5. Configuración de conectividad
 
-Para permitir la comunicación entre los equipos clientes y el servidor se deberá:
+Para permitir la comunicación entre los equipos clientes y el servidor se deberán realizar las siguientes configuraciones:
 
-- Configurar una dirección IP para la máquina virtual.
-- Habilitar el protocolo TCP/IP de SQL Server.
+- Asignar una dirección IP a la máquina virtual.
+- Habilitar el protocolo TCP/IP en SQL Server.
 - Configurar un puerto de comunicación autorizado.
-- Modificar las cadenas de conexión.
-- Configurar usuarios y permisos de acceso.
-- Establecer reglas de firewall.
-- Utilizar conexiones cifradas.
-- Restringir el acceso a la red institucional o VPN autorizada.
+- Actualizar las cadenas de conexión de la aplicación para utilizar el servidor central.
+- Configurar los usuarios y permisos necesarios para acceder a la base de datos.
+- Establecer reglas de firewall que permitan únicamente las conexiones autorizadas.
+- Utilizar conexiones cifradas para proteger la información transmitida.
+- Restringir el acceso a la red institucional o a una VPN autorizada.
 
 No se deberá exponer directamente SQL Server a Internet.
 
+Actualmente, la clase `ConexionBD` utiliza una conexión a una instancia local de SQL Server. Para trabajar con el servidor remoto será necesario modificar esa configuración y comprobar que los equipos clientes puedan establecer conexión correctamente.
+
 ### 3.6. Justificación de los recursos
 
-MedPass requiere mayores recursos que NEXUS debido a que contempla diferentes usuarios y operaciones simultáneas sobre una base de datos centralizada.
+MedPass requiere recursos que permitan atender las operaciones realizadas por diferentes usuarios sobre una base de datos centralizada.
 
-Los 4 vCPU permitirán atender las consultas y transacciones generadas por los usuarios.
+Los **4 vCPU** permitirán procesar las consultas y transacciones generadas por los usuarios.
 
-Los 8 GB de memoria RAM permitirán ejecutar el sistema operativo y el motor SQL Server en un entorno académico.
+Los **8 GB de memoria RAM** permitirán ejecutar el sistema operativo y SQL Server en un entorno académico, aunque su consumo deberá supervisarse durante las pruebas.
 
-Los 100 GB de almacenamiento estarán destinados al sistema operativo, software, base de datos y espacio de trabajo para respaldos.
+Los **100 GB de almacenamiento SSD** estarán destinados al sistema operativo, el software, la base de datos y el espacio necesario para almacenar respaldos.
 
-Los recursos solicitados corresponden a una estimación preliminar y deberán ajustarse según las pruebas de rendimiento.
+La red privada institucional permitirá que los equipos autorizados se comuniquen con el servidor sin exponer directamente la base de datos a Internet.
+
+Los recursos solicitados representan una estimación inicial y podrán ampliarse si aumenta la cantidad de usuarios o el volumen de información.
 
 ### 3.7. Seguridad de la información
 
-Debido a que MedPass está relacionado con información médica, se deberán considerar las siguientes medidas:
+Debido a que MedPass maneja información médica y administrativa, se deben considerar medidas para proteger los datos almacenados y evitar accesos no autorizados.
 
-- Control de acceso basado en roles.
-- Protección de credenciales.
-- Cifrado de las comunicaciones.
-- Copias de seguridad en ubicaciones protegidas.
-- Auditoría de operaciones.
-- Restricción de acceso a historiales clínicos.
-- Utilización de datos ficticios durante las pruebas académicas.
+Las principales medidas propuestas son:
 
-No se recomienda utilizar información real de pacientes hasta implementar y verificar las medidas de seguridad necesarias.
+- **Control de acceso:** utilizar roles y permisos para que cada usuario acceda únicamente a las funciones que necesita.
+- **Protección de credenciales:** evitar almacenar contraseñas en texto plano y utilizar mecanismos seguros de autenticación.
+- **Cifrado de comunicaciones:** proteger la información que se transmite entre los equipos clientes y el servidor.
+- **Copias de seguridad:** realizar respaldos periódicos de la base de datos y almacenarlos en ubicaciones protegidas.
+- **Auditoría:** registrar las operaciones importantes realizadas sobre la información.
+- **Protección de historiales clínicos:** restringir su consulta y modificación a los usuarios autorizados.
+- **Datos de prueba:** utilizar información ficticia durante el desarrollo y las pruebas académicas.
 
-## 4. Participación individual
+No se recomienda utilizar información real de pacientes hasta que las medidas de seguridad y los controles de acceso estén implementados y verificados.
 
-Mi participación dentro del proyecto MedPass se encuentra orientada al desarrollo de interfaces gráficas mediante Windows Forms, contribuyendo a la interacción entre los usuarios y las funcionalidades del sistema.
+### 3.8. Participación del equipo de desarrollo
 
-Asimismo, la revisión técnica permite identificar oportunidades de mejora relacionadas con la validación de datos, la presentación de información y la integración entre la interfaz gráfica y SQL Server.
+El proyecto MedPass es desarrollado por dos integrantes, quienes trabajan en diferentes áreas para construir y mejorar el sistema.
 
-## 5. Conclusión
+Las responsabilidades se encuentran distribuidas de la siguiente manera:
 
-MedPass cuenta con una estructura de software que integra interfaces gráficas, lógica de programación y persistencia mediante SQL Server.
+- **Backend y base de datos:** desarrollo de la lógica relacionada con SQL Server, creación y organización de tablas, definición de relaciones e implementación de operaciones para registrar, consultar y modificar información.
+- **Frontend:** desarrollo de las interfaces gráficas mediante Windows Forms, organización de los formularios y elementos visuales con los que interactúan los usuarios.
 
-La revisión permite identificar funcionalidades existentes y aspectos pendientes de verificación, especialmente en las operaciones CRUD, la seguridad y la configuración de conexiones.
+Ambas áreas se complementan para integrar las funcionalidades del sistema y permitir que los usuarios puedan trabajar con la información almacenada en la base de datos.
 
-La implementación de una máquina virtual en Proxmox permitiría avanzar hacia un entorno centralizado de pruebas, facilitando la comunicación entre los diferentes usuarios del sistema.
-
-## 6. Referencias
-
-- Repositorio: https://github.com/rdizzFn/PR2-2026-MEDPASS
-- Código fuente: `src/`.
-- Formularios: `src/Presentaciones/`.
-- Acceso a datos: `src/ConexionBD.cs`.
-- Base de datos: `database/BD_ReservasMedicas.sql`.
-- Documentación de Microsoft: https://learn.microsoft.com/es-es/sql/
-- Documentación de Proxmox: https://pve.proxmox.com/pve-docs/
+El trabajo se mantiene dentro de un mismo repositorio compartido, donde ambos integrantes contribuyen al desarrollo y documentación del proyecto.
