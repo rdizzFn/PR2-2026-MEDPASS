@@ -179,6 +179,28 @@ Para más información sobre la preparación de la base de datos, consultar el a
 
 **Nota:** Si se utiliza una instancia diferente de SQL Server, será necesario adaptar la cadena de conexión en `src/ConexionBD.cs`.
 
+## Distribución de la Release Candidate
+
+La versión candidata **MedPass v1.0.0-rc.1** está disponible en GitHub Releases.
+
+[Descargar MedPass-RC1.zip](https://github.com/rdizzFn/PR2-2026-MEDPASS/releases/download/v1.0.0-rc.1/MedPass-RC1.zip)
+
+### Ejecutar la versión distribuida
+
+1. Descargar el archivo `MedPass-RC1.zip` desde la sección [Releases](https://github.com/rdizzFn/PR2-2026-MEDPASS/releases/tag/v1.0.0-rc.1).
+2. Extraer el contenido completo del ZIP en una carpeta del equipo. No mover ni eliminar los archivos DLL o de configuración incluidos.
+3. Abrir la carpeta extraída.
+4. Ejecutar `DiseñoReservasMedicas.exe`.
+
+### Requisitos y consideraciones
+
+- Equipo con Windows.
+- .NET Framework 4.7.2.
+- La aplicación utiliza SQL Server y la base de datos `BD_ReservasMedicas`; su conexión debe estar configurada para el entorno donde se ejecutará.
+- Se debe conservar junto al ejecutable el resto de los archivos incluidos en el paquete.
+
+Esta versión es una **Release Candidate** destinada a pruebas. Aunque el paquete incluye los archivos de la aplicación, todavía está pendiente validar su funcionamiento en otros equipos y entornos.
+
 ## Estado actual
 
 El sistema cuenta con módulos desarrollados en C# Windows Forms y una base de datos implementada en SQL Server.
